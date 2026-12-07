@@ -16,7 +16,6 @@ bucles y organización del código) mediante la creación de un videojuego.
 
 ## Estructura del repositorio
 - `main.py`: código del juego
-- `requirements.txt`: dependencias del proyecto
 - `diagramas/`: diagramas de flujo, de casos de uso y de arquitectura
 
 ## Avances del proyecto
