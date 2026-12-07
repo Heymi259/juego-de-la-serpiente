@@ -27,7 +27,7 @@ bucles y organización del código) mediante la creación de un videojuego.
 - Representación de la serpiente.
 - Movimiento automático y cambio de dirección con las flechas del teclado.
 
-### Próximas versiones (Paso 2)
+### Próximas versiones
 - Comida en posiciones aleatorias y crecimiento de la serpiente.
 - Puntaje y récord.
 - Colisiones con los bordes y con el propio cuerpo.
@@ -36,7 +36,7 @@ bucles y organización del código) mediante la creación de un videojuego.
 ## Instalación
 Instalar las dependencias:
 
-    pip install -r requirements.txt
+    pip install -r 
 
 ## Ejecución
 
