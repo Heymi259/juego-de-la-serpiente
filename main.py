@@ -21,6 +21,8 @@ ROJO = (220, 50, 50)
 BLANCO = (255, 255, 255)
 GRIS = (150, 150, 150)
 AMARILLO = (250, 220, 60)
+GRIS_OBSTACULO = (110, 110, 120)
+GRIS_BORDE = (60, 60, 70)
 
 # Fuentes
 fuente = pygame.font.SysFont("Arial", 20)
@@ -30,8 +32,8 @@ fuente_grande = pygame.font.SysFont("Arial", 48)
 # Control de velocidad
 reloj = pygame.time.Clock()
 
-# Niveles de dificultad: (nombre, velocidad inicial en FPS)
-NIVELES = [("Facil", 7), ("Normal", 10), ("Dificil", 14)]
+# Niveles de dificultad: (nombre, velocidad inicial en FPS, cantidad de obstaculos)
+NIVELES = [("Facil", 7, 2), ("Normal", 10, 5), ("Dificil", 14, 8)]
 
 # Opciones del menu principal
 OPCIONES_MENU = ["Jugar", "Salir"]
@@ -56,26 +58,39 @@ def guardar_record(valor):
     archivo.close()
 
 
-def crear_comida(cuerpo, x, y):
-    # Busca una posicion al azar que NO este sobre la serpiente
+def crear_comida(cuerpo, x, y, obstaculos):
+    # Busca una posicion al azar que NO este sobre la serpiente ni sobre un obstaculo
     while True:
         comida_x = random.randint(0, ANCHO // TAMANO_BLOQUE - 1) * TAMANO_BLOQUE
         comida_y = random.randint(0, ALTO // TAMANO_BLOQUE - 1) * TAMANO_BLOQUE
-        if (comida_x, comida_y) not in cuerpo and (comida_x, comida_y) != (x, y):
+        if (comida_x, comida_y) not in cuerpo and (comida_x, comida_y) != (x, y) and (comida_x, comida_y) not in obstaculos:
             return (comida_x, comida_y)
 
 
-def partida_nueva():
+def crear_obstaculos(cantidad):
+    # Crea una lista de obstaculos en posiciones al azar.
+    # La fila del centro queda libre para que la serpiente pueda arrancar sin chocar.
+    obstaculos = []
+    while len(obstaculos) < cantidad:
+        obstaculo_x = random.randint(0, ANCHO // TAMANO_BLOQUE - 1) * TAMANO_BLOQUE
+        obstaculo_y = random.randint(0, ALTO // TAMANO_BLOQUE - 1) * TAMANO_BLOQUE
+        if obstaculo_y != ALTO // 2 and (obstaculo_x, obstaculo_y) not in obstaculos:
+            obstaculos.append((obstaculo_x, obstaculo_y))
+    return obstaculos
+
+
+def partida_nueva(cantidad_obstaculos):
     # Deja todas las variables de la partida listas para empezar de cero
     x = ANCHO // 2
     y = ALTO // 2
     cuerpo = []
-    comida = crear_comida(cuerpo, x, y)
+    obstaculos = crear_obstaculos(cantidad_obstaculos)
+    comida = crear_comida(cuerpo, x, y, obstaculos)
     largo = 3
     puntaje = 0
     pausa = False
     terminado = False
-    return x, y, TAMANO_BLOQUE, 0, cuerpo, comida, largo, puntaje, pausa, terminado
+    return x, y, TAMANO_BLOQUE, 0, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado
 
 
 def dibujar_texto(texto, tipo_fuente, color, y):
@@ -93,7 +108,7 @@ nombre = ""                # nombre del jugador
 FPS_BASE = 10              # velocidad inicial segun la dificultad
 FPS = FPS_BASE
 
-posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, largo, puntaje, pausa, terminado = partida_nueva()
+posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado = partida_nueva(0)
 record = cargar_record()
 
 # ---------------- BUCLE PRINCIPAL ----------------
@@ -149,7 +164,7 @@ while ejecutando:
                 elif evento.key == pygame.K_RETURN:
                     FPS_BASE = NIVELES[opcion_nivel][1]
                     FPS = FPS_BASE
-                    posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, largo, puntaje, pausa, terminado = partida_nueva()
+                    posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado = partida_nueva(NIVELES[opcion_nivel][2])
                     estado = "juego"
                 elif evento.key == pygame.K_ESCAPE:
                     estado = "nombre"
@@ -167,7 +182,7 @@ while ejecutando:
                 # Reiniciar con la tecla R cuando se perdio
                 elif evento.key == pygame.K_r and terminado:
                     FPS = FPS_BASE
-                    posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, largo, puntaje, pausa, terminado = partida_nueva()
+                    posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado = partida_nueva(NIVELES[opcion_nivel][2])
 
                 # Volver al menu con la tecla M cuando se perdio
                 elif evento.key == pygame.K_m and terminado:
@@ -218,11 +233,15 @@ while ejecutando:
         if (posicion_x, posicion_y) in cuerpo:
             terminado = True
 
+        # Colision con un obstaculo
+        if (posicion_x, posicion_y) in obstaculos:
+            terminado = True
+
         # Comer la comida
         if (posicion_x, posicion_y) == comida:
             puntaje += 10
             largo += 1
-            comida = crear_comida(cuerpo, posicion_x, posicion_y)
+            comida = crear_comida(cuerpo, posicion_x, posicion_y, obstaculos)
 
             # La velocidad aumenta cada 50 puntos (maximo 10 FPS mas que la inicial)
             FPS = FPS_BASE + puntaje // 50
@@ -261,14 +280,19 @@ while ejecutando:
         dibujar_texto("Elige la dificultad:", fuente, BLANCO, 120)
         for i in range(len(NIVELES)):
             if i == opcion_nivel:
-                dibujar_texto("> " + NIVELES[i][0] + " <", fuente_media, AMARILLO, 170 + i * 45)
+                dibujar_texto("> " + NIVELES[i][0] + " - " + str(NIVELES[i][2]) + " obstaculos <", fuente_media, AMARILLO, 170 + i * 45)
             else:
-                dibujar_texto(NIVELES[i][0], fuente_media, BLANCO, 170 + i * 45)
+                dibujar_texto(NIVELES[i][0] + " - " + str(NIVELES[i][2]) + " obstaculos", fuente_media, BLANCO, 170 + i * 45)
         dibujar_texto("Flechas: mover   |   Enter: jugar   |   Esc: volver", fuente, GRIS, 340)
 
     elif estado == "juego":
         # Comida
         pygame.draw.rect(pantalla, ROJO, (comida[0], comida[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
+
+        # Obstaculos
+        for obstaculo in obstaculos:
+            pygame.draw.rect(pantalla, GRIS_OBSTACULO, (obstaculo[0], obstaculo[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
+            pygame.draw.rect(pantalla, GRIS_BORDE, (obstaculo[0], obstaculo[1], TAMANO_BLOQUE, TAMANO_BLOQUE), 2)
 
         # Cuerpo de la serpiente
         for parte in cuerpo:
