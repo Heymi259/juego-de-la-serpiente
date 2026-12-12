@@ -11,7 +11,7 @@ ALTO = 400
 TAMANO_BLOQUE = 20
 
 pantalla = pygame.display.set_mode((ANCHO, ALTO))
-pygame.display.set_caption("Juego Snake - Version 2")
+pygame.display.set_caption("Juego Snake - Proyecto Integrador")
 
 # Colores
 NEGRO = (20, 20, 20)
@@ -19,14 +19,22 @@ VERDE = (0, 200, 80)
 VERDE_CLARO = (120, 230, 150)
 ROJO = (220, 50, 50)
 BLANCO = (255, 255, 255)
+GRIS = (150, 150, 150)
+AMARILLO = (250, 220, 60)
 
-# Fuente para los textos
+# Fuentes
 fuente = pygame.font.SysFont("Arial", 20)
-fuente_grande = pygame.font.SysFont("Arial", 40)
+fuente_media = pygame.font.SysFont("Arial", 28)
+fuente_grande = pygame.font.SysFont("Arial", 48)
 
 # Control de velocidad
 reloj = pygame.time.Clock()
-FPS_INICIAL = 10
+
+# Niveles de dificultad: (nombre, velocidad inicial en FPS)
+NIVELES = [("Facil", 7), ("Normal", 10), ("Dificil", 14)]
+
+# Opciones del menu principal
+OPCIONES_MENU = ["Jugar", "Salir"]
 
 
 # ---------------- FUNCIONES ----------------
@@ -57,23 +65,36 @@ def crear_comida(cuerpo, x, y):
             return (comida_x, comida_y)
 
 
-def reiniciar():
-    # Deja todo listo para una partida nueva
+def partida_nueva():
+    # Deja todas las variables de la partida listas para empezar de cero
     x = ANCHO // 2
     y = ALTO // 2
-    cuerpo = []                      # lista de posiciones del cuerpo
+    cuerpo = []
     comida = crear_comida(cuerpo, x, y)
-    return x, y, TAMANO_BLOQUE, 0, cuerpo, comida
+    largo = 3
+    puntaje = 0
+    pausa = False
+    terminado = False
+    return x, y, TAMANO_BLOQUE, 0, cuerpo, comida, largo, puntaje, pausa, terminado
+
+
+def dibujar_texto(texto, tipo_fuente, color, y):
+    # Dibuja un texto centrado horizontalmente en la altura "y"
+    imagen = tipo_fuente.render(texto, True, color)
+    x = ANCHO // 2 - imagen.get_width() // 2
+    pantalla.blit(imagen, (x, y))
 
 
 # ---------------- VARIABLES DEL JUEGO ----------------
-posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida = reiniciar()
-largo = 3            # tamano de la serpiente
-puntaje = 0
+estado = "menu"            # pantalla actual: menu, nombre, dificultad o juego
+opcion_menu = 0            # opcion seleccionada en el menu
+opcion_nivel = 1           # nivel seleccionado (empieza en Normal)
+nombre = ""                # nombre del jugador
+FPS_BASE = 10              # velocidad inicial segun la dificultad
+FPS = FPS_BASE
+
+posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, largo, puntaje, pausa, terminado = partida_nueva()
 record = cargar_record()
-FPS = FPS_INICIAL
-pausa = False
-terminado = False
 
 # ---------------- BUCLE PRINCIPAL ----------------
 ejecutando = True
@@ -90,46 +111,93 @@ while ejecutando:
 
         if evento.type == pygame.KEYDOWN:
 
-            if evento.key == pygame.K_ESCAPE:
-                ejecutando = False
+            # ----- Pantalla: MENU -----
+            if estado == "menu":
+                if evento.key == pygame.K_UP:
+                    opcion_menu = (opcion_menu - 1) % len(OPCIONES_MENU)
+                elif evento.key == pygame.K_DOWN:
+                    opcion_menu = (opcion_menu + 1) % len(OPCIONES_MENU)
+                elif evento.key == pygame.K_RETURN:
+                    if opcion_menu == 0:
+                        estado = "nombre"
+                    else:
+                        ejecutando = False
+                elif evento.key == pygame.K_ESCAPE:
+                    ejecutando = False
 
-            # Pausar o reanudar con la tecla P
-            elif evento.key == pygame.K_p and not terminado:
-                pausa = not pausa
+            # ----- Pantalla: NOMBRE DEL JUGADOR -----
+            elif estado == "nombre":
+                if evento.key == pygame.K_RETURN:
+                    if len(nombre) > 0:          # el nombre no puede estar vacio
+                        estado = "dificultad"
+                elif evento.key == pygame.K_BACKSPACE:
+                    nombre = nombre[:-1]
+                elif evento.key == pygame.K_ESCAPE:
+                    estado = "menu"
+                else:
+                    # Se aceptan letras, numeros y espacios (maximo 12 caracteres)
+                    letra = evento.unicode
+                    if (letra.isalnum() or letra == " ") and len(nombre) < 12:
+                        nombre += letra
 
-            # Reiniciar con la tecla R cuando se perdio
-            elif evento.key == pygame.K_r and terminado:
-                posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida = reiniciar()
-                largo = 3
-                puntaje = 0
-                FPS = FPS_INICIAL
-                terminado = False
+            # ----- Pantalla: DIFICULTAD -----
+            elif estado == "dificultad":
+                if evento.key == pygame.K_UP:
+                    opcion_nivel = (opcion_nivel - 1) % len(NIVELES)
+                elif evento.key == pygame.K_DOWN:
+                    opcion_nivel = (opcion_nivel + 1) % len(NIVELES)
+                elif evento.key == pygame.K_RETURN:
+                    FPS_BASE = NIVELES[opcion_nivel][1]
+                    FPS = FPS_BASE
+                    posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, largo, puntaje, pausa, terminado = partida_nueva()
+                    estado = "juego"
+                elif evento.key == pygame.K_ESCAPE:
+                    estado = "nombre"
 
-            # Flechas: no se puede ir en sentido contrario al que se va
-            elif not cambio_hecho and not pausa:
+            # ----- Pantalla: JUEGO -----
+            elif estado == "juego":
 
-                if evento.key == pygame.K_UP and velocidad_y == 0:
-                    velocidad_x = 0
-                    velocidad_y = -TAMANO_BLOQUE
-                    cambio_hecho = True
+                if evento.key == pygame.K_ESCAPE:
+                    estado = "menu"
 
-                elif evento.key == pygame.K_DOWN and velocidad_y == 0:
-                    velocidad_x = 0
-                    velocidad_y = TAMANO_BLOQUE
-                    cambio_hecho = True
+                # Pausar o reanudar con la tecla P
+                elif evento.key == pygame.K_p and not terminado:
+                    pausa = not pausa
 
-                elif evento.key == pygame.K_LEFT and velocidad_x == 0:
-                    velocidad_x = -TAMANO_BLOQUE
-                    velocidad_y = 0
-                    cambio_hecho = True
+                # Reiniciar con la tecla R cuando se perdio
+                elif evento.key == pygame.K_r and terminado:
+                    FPS = FPS_BASE
+                    posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, largo, puntaje, pausa, terminado = partida_nueva()
 
-                elif evento.key == pygame.K_RIGHT and velocidad_x == 0:
-                    velocidad_x = TAMANO_BLOQUE
-                    velocidad_y = 0
-                    cambio_hecho = True
+                # Volver al menu con la tecla M cuando se perdio
+                elif evento.key == pygame.K_m and terminado:
+                    estado = "menu"
 
-    # 2. Actualizar el juego (solo si no esta en pausa ni terminado)
-    if not pausa and not terminado:
+                # Flechas: no se puede ir en sentido contrario al que se va
+                elif not cambio_hecho and not pausa:
+
+                    if evento.key == pygame.K_UP and velocidad_y == 0:
+                        velocidad_x = 0
+                        velocidad_y = -TAMANO_BLOQUE
+                        cambio_hecho = True
+
+                    elif evento.key == pygame.K_DOWN and velocidad_y == 0:
+                        velocidad_x = 0
+                        velocidad_y = TAMANO_BLOQUE
+                        cambio_hecho = True
+
+                    elif evento.key == pygame.K_LEFT and velocidad_x == 0:
+                        velocidad_x = -TAMANO_BLOQUE
+                        velocidad_y = 0
+                        cambio_hecho = True
+
+                    elif evento.key == pygame.K_RIGHT and velocidad_x == 0:
+                        velocidad_x = TAMANO_BLOQUE
+                        velocidad_y = 0
+                        cambio_hecho = True
+
+    # 2. Actualizar el juego (solo en la pantalla de juego)
+    if estado == "juego" and not pausa and not terminado:
 
         # Guardar la posicion actual de la cabeza como parte del cuerpo
         cuerpo.insert(0, (posicion_x, posicion_y))
@@ -156,10 +224,10 @@ while ejecutando:
             largo += 1
             comida = crear_comida(cuerpo, posicion_x, posicion_y)
 
-            # La velocidad aumenta cada 50 puntos (maximo 20)
-            FPS = FPS_INICIAL + puntaje // 50
-            if FPS > 20:
-                FPS = 20
+            # La velocidad aumenta cada 50 puntos (maximo 10 FPS mas que la inicial)
+            FPS = FPS_BASE + puntaje // 50
+            if FPS > FPS_BASE + 10:
+                FPS = FPS_BASE + 10
 
         # Actualizar el record
         if puntaje > record:
@@ -169,38 +237,65 @@ while ejecutando:
         if terminado:
             guardar_record(record)
 
-    # 3. Dibujar
+    # 3. Dibujar segun la pantalla actual
     pantalla.fill(NEGRO)
 
-    # Comida
-    pygame.draw.rect(pantalla, ROJO, (comida[0], comida[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
+    if estado == "menu":
+        dibujar_texto("SNAKE", fuente_grande, VERDE, 60)
+        dibujar_texto("Proyecto Integrador", fuente, GRIS, 120)
+        for i in range(len(OPCIONES_MENU)):
+            if i == opcion_menu:
+                dibujar_texto("> " + OPCIONES_MENU[i] + " <", fuente_media, AMARILLO, 180 + i * 50)
+            else:
+                dibujar_texto(OPCIONES_MENU[i], fuente_media, BLANCO, 180 + i * 50)
+        dibujar_texto("Flechas: mover   |   Enter: elegir", fuente, GRIS, 340)
 
-    # Cuerpo de la serpiente
-    for parte in cuerpo:
-        pygame.draw.rect(pantalla, VERDE_CLARO, (parte[0], parte[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
+    elif estado == "nombre":
+        dibujar_texto("Registro del jugador", fuente_media, VERDE, 80)
+        dibujar_texto("Escribe tu nombre:", fuente, BLANCO, 150)
+        dibujar_texto(nombre + "_", fuente_media, AMARILLO, 190)
+        dibujar_texto("Enter: continuar   |   Esc: volver", fuente, GRIS, 340)
 
-    # Cabeza de la serpiente
-    pygame.draw.rect(pantalla, VERDE, (posicion_x, posicion_y, TAMANO_BLOQUE, TAMANO_BLOQUE))
+    elif estado == "dificultad":
+        dibujar_texto("Hola, " + nombre, fuente_media, VERDE, 60)
+        dibujar_texto("Elige la dificultad:", fuente, BLANCO, 120)
+        for i in range(len(NIVELES)):
+            if i == opcion_nivel:
+                dibujar_texto("> " + NIVELES[i][0] + " <", fuente_media, AMARILLO, 170 + i * 45)
+            else:
+                dibujar_texto(NIVELES[i][0], fuente_media, BLANCO, 170 + i * 45)
+        dibujar_texto("Flechas: mover   |   Enter: jugar   |   Esc: volver", fuente, GRIS, 340)
 
-    # Puntaje y record
-    texto = fuente.render("Puntaje: " + str(puntaje) + "   Record: " + str(record), True, BLANCO)
-    pantalla.blit(texto, (10, 5))
+    elif estado == "juego":
+        # Comida
+        pygame.draw.rect(pantalla, ROJO, (comida[0], comida[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
 
-    # Mensajes
-    if pausa:
-        mensaje = fuente_grande.render("PAUSA", True, BLANCO)
-        pantalla.blit(mensaje, (ANCHO // 2 - 60, ALTO // 2 - 25))
+        # Cuerpo de la serpiente
+        for parte in cuerpo:
+            pygame.draw.rect(pantalla, VERDE_CLARO, (parte[0], parte[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
 
-    if terminado:
-        mensaje = fuente_grande.render("GAME OVER", True, ROJO)
-        pantalla.blit(mensaje, (ANCHO // 2 - 105, ALTO // 2 - 45))
-        ayuda = fuente.render("R = reiniciar   |   Esc = salir", True, BLANCO)
-        pantalla.blit(ayuda, (ANCHO // 2 - 120, ALTO // 2 + 10))
+        # Cabeza de la serpiente
+        pygame.draw.rect(pantalla, VERDE, (posicion_x, posicion_y, TAMANO_BLOQUE, TAMANO_BLOQUE))
+
+        # Datos del jugador, puntaje y record
+        texto = fuente.render(nombre + " (" + NIVELES[opcion_nivel][0] + ")   Puntaje: " + str(puntaje) + "   Record: " + str(record), True, BLANCO)
+        pantalla.blit(texto, (10, 5))
+
+        # Mensajes
+        if pausa:
+            dibujar_texto("PAUSA", fuente_grande, BLANCO, ALTO // 2 - 30)
+
+        if terminado:
+            dibujar_texto("GAME OVER", fuente_grande, ROJO, ALTO // 2 - 60)
+            dibujar_texto("R = reiniciar   |   M = menu", fuente, BLANCO, ALTO // 2 + 5)
 
     pygame.display.update()
 
-    # 4. Controlar la velocidad del juego
-    reloj.tick(FPS)
+    # 4. Controlar la velocidad (en los menus es fija, en el juego depende del nivel)
+    if estado == "juego":
+        reloj.tick(FPS)
+    else:
+        reloj.tick(30)
 
 # Cerrar Pygame
 pygame.quit()
