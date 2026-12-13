@@ -1,126 +1,104 @@
 # Juego de la Serpiente (Snake)
 
-Proyecto académico de la asignatura Lógica de Programación (Autónomo 2).
-Desarrollo del videojuego clásico Snake con Python y Pygame.
+**Proyecto Integrador:** El impacto de las nuevas tecnologías en la sociedad: desarrollo y proyección de soluciones informáticas
+**Asignatura:** Lógica de Programación
 
-## Objetivo
-Aplicar los conocimientos de lógica de programación (condicionales,
-bucles y organización del código) mediante la creación de un videojuego.
+## Integrantes
+- Heymi De la Cruz Cedeño (hedela@uide.edu.ec)
 
-## Tecnologías
-- Python
-- Pygame
-- Visual Studio Code
-- Git y GitHub
-- RAPTOR (diagrama de flujo)
+## Fecha
+12 de diciembre del 2026
 
-## Estructura del repositorio
-- `main.py`: código del juego
-- `requirements.txt`: dependencias del proyecto
-- `diagramas/`: diagramas de flujo, de casos de uso y de arquitectura
+## Objetivo del sistema
+Desarrollar un videojuego en Python y Pygame que integre los conocimientos de la
+asignatura: funcionalidades del sistema, estructuras lógicas (condicionales y
+bucles), organización del código y uso de GitHub. El juego busca, además, mostrar
+cómo una herramienta tecnológica sencilla puede servir para practicar y aprender
+lógica de programación de forma entretenida.
 
-## Avances del proyecto
+## Descripción de funcionalidades
+- **Menú de inicio** con tres opciones: Jugar, Ranking y Salir.
+- **Registro del jugador:** el usuario escribe su nombre antes de jugar (hasta 12 caracteres; no se permite dejarlo vacío).
+- **Tres niveles de dificultad**, que cambian la velocidad y la cantidad de obstáculos:
 
-### Versión 1 (Paso 1)
-- Configuración del repositorio y del entorno de desarrollo.
-- Diagramas de flujo cargados en la carpeta `diagramas/`.
-- Creación de la ventana del juego.
-- Representación de la serpiente.
-- Movimiento automático y cambio de dirección con las flechas del teclado.
+| Nivel | Velocidad inicial | Obstáculos |
+| --- | --- | --- |
+| Fácil | 7 | 2 |
+| Normal | 10 | 5 |
+| Difícil | 14 | 8 |
 
-### Próximas versiones (Paso 2)
-- Comida en posiciones aleatorias y crecimiento de la serpiente.
-- Puntaje y récord.
-- Colisiones con los bordes y con el propio cuerpo.
-- Fin del juego y reinicio.
+- **Movimiento de la serpiente** con las flechas, sin poder girar en sentido contrario.
+- **Comida** en posiciones aleatorias que nunca aparecen sobre la serpiente ni sobre un obstáculo.
+- **Crecimiento y puntaje:** cada comida suma 10 puntos y alarga la serpiente.
+- **Velocidad progresiva:** aumenta cada 50 puntos hasta un máximo.
+- **Obstáculos** generados al azar, que terminan la partida si la serpiente los toca.
+- **Colisiones** con los bordes, con el propio cuerpo y con los obstáculos.
+- **Pausa** y reanudación.
+- **Game Over** con opción de reiniciar o volver al menú.
+- **Ranking de los 5 mejores puntajes**, con nombre y nivel, guardado en un archivo y conservado al cerrar el juego.
+- **Interfaz mejorada:** tablero cuadriculado con un color por nivel, serpiente con ojos, comida en forma de manzana y barra de datos.
 
-## Instalación
-Instalar las dependencias:
-
-    pip install -r 
-
-## Ejecución
-
-    python main.py
-
-## Estado
-# Juego de la Serpiente (Snake)
-
-Proyecto académico de la asignatura Lógica de Programación (Autónomo 2).
-Desarrollo del videojuego clásico Snake con Python y Pygame.
-
-## Objetivo
-Aplicar los conocimientos de lógica de programación (condicionales,
-bucles y organización del código) mediante la creación de un videojuego.
+## Controles
+| Pantalla | Tecla | Acción |
+| --- | --- | --- |
+| Menús | Flechas arriba/abajo, Enter | Moverse y elegir |
+| Registro | Letras, Retroceso, Enter | Escribir el nombre y continuar |
+| Juego | Flechas | Cambiar la dirección |
+| Juego | P | Pausar o reanudar |
+| Game Over | R | Reiniciar |
+| Game Over | M | Volver al menú |
+| Cualquier pantalla | Esc | Volver o salir |
 
 ## Tecnologías
-- Python
-- Pygame
-- Visual Studio Code
-- Git y GitHub
-- RAPTOR (diagrama de flujo)
+Python, Pygame, Visual Studio Code, Git y GitHub, y RAPTOR (diagrama de flujo del movimiento).
 
-## Estructura del repositorio
-- `main.py`: código del juego
-- `requirements.txt`: dependencias del proyecto
-- `diagramas/`: diagramas de flujo (archivo de RAPTOR e imagen)
-- `.gitignore`: archivos que Git no debe subir
-
-## Instalación
+## Instalación y ejecución
 Instalar las dependencias:
 
     pip install -r requirements.txt
 
-## Ejecución
+Ejecutar el juego:
 
     python main.py
 
-## Controles
-| Tecla | Acción |
-| --- | --- |
-| Flechas | Mover la serpiente |
-| P | Pausar o reanudar |
-| R | Reiniciar (cuando se pierde) |
-| Esc | Salir |
-
-## Cómo se juega
-La serpiente avanza sola por el tablero. El jugador cambia su dirección con las
-flechas y debe comer los bloques rojos para crecer y sumar 10 puntos cada vez.
-El juego termina si la serpiente choca con los bordes o con su propio cuerpo.
-
-## Funcionalidades
-- Movimiento continuo con cambio de dirección por teclado.
-- Comida en posiciones aleatorias, que nunca aparece sobre la serpiente.
-- Crecimiento de la serpiente y puntaje.
-- Detección de colisiones con los bordes y con el propio cuerpo.
-- Pantalla de Game Over con opción de reiniciar o salir.
-- Pausa y reanudación.
-- Récord guardado en un archivo (`record.txt`), que se conserva al cerrar el juego.
-- La serpiente no puede girar en sentido contrario.
-- Dificultad progresiva: la velocidad aumenta cada 50 puntos hasta un máximo.
-
-## Estructuras de programación utilizadas
-- **Condicionales (`if`, `elif`)**: lectura del teclado, colisiones, comida, pausa y reinicio.
-- **Bucles**: el ciclo principal `while ejecutando`, la búsqueda de una posición libre para la comida (`while`) y el dibujo del cuerpo (`for`).
-- **Listas**: guardan las posiciones del cuerpo de la serpiente.
-- **Funciones**: `cargar_record`, `guardar_record`, `crear_comida` y `reiniciar`.
-- **Archivos**: lectura y escritura del récord.
+## Estructura del repositorio
+- `main.py`: código del juego
+- `requirements.txt`: dependencias (Pygame)
+- `diagramas/`: diagramas de funcionalidad y arquitectura
+- `ranking.txt`: se crea solo al jugar (no se sube al repositorio)
 
 ## Diagramas
-En la carpeta `diagramas/` se encuentra el diagrama de flujo hecho en RAPTOR
-(`diagrama_serpiente.rap`) y su imagen. Representa la lógica de movimiento:
-lectura de la tecla, condiciones y ciclo que se repite.
+
+### Casos de uso
+![Casos de uso](diagramas/1-casos-de-uso.png)
+![Flujo de pantallas](diagramas/2-flujo-de-pantallas.png)
+![Flujo del ciclo de juego](diagramas/3-flujo-ciclo-de-juego.png)
+![Arquitectura](diagramas/4-arquitectura.png)
+
+
+También está el diagrama de flujo del movimiento hecho en RAPTOR
+(`diagramas/diagrama_serpiente.rap`).
+
+## Estructuras de programación utilizadas
+- **Condicionales (`if`, `elif`):** lectura del teclado según la pantalla, colisiones, comida, pausa, reinicio y validación del nombre.
+- **Bucles:** el ciclo principal `while ejecutando`; la búsqueda de posiciones libres para la comida y los obstáculos (`while`); y el dibujo del tablero, del cuerpo y de los obstáculos (`for`).
+- **Listas:** el cuerpo de la serpiente, los obstáculos y el ranking.
+- **Funciones:** `partida_nueva`, `crear_comida`, `crear_obstaculos`, `cargar_ranking`, `guardar_ranking`, `agregar_al_ranking`, `dibujar_texto` y `dibujar_texto_en`.
+- **Archivos:** lectura y escritura del ranking.
+- **Programación funcional:** el ranking se ordena con `sorted` y una función `lambda`.
 
 ## Decisiones de diseño
-- El cuerpo se guarda en una lista de posiciones, en lugar de usar clases, para mantener el código simple.
-- El récord se guarda en un archivo para que no se pierda al cerrar el juego.
-- La dificultad sube sola en lugar de usar un menú, para no agregar pantallas extra.
+- El cuerpo y los obstáculos se guardan en listas de posiciones, sin clases, para mantener el código simple.
 - Se permite un solo cambio de dirección por cuadro, para evitar que la serpiente se dé la vuelta al presionar dos flechas muy rápido.
-- Todo el código está en un solo archivo por simplicidad; si el juego crece, se dividiría en módulos.
+- La fila central del tablero queda libre de obstáculos, para que la serpiente pueda arrancar sin chocar.
+- Todo el código está en un solo archivo por simplicidad.
 
-## Avances del proyecto
-- [x] Paso 1: repositorio, diagrama de flujo y versión inicial (ventana, serpiente y movimiento).
-- [x] Paso 2: comida, puntaje, colisiones, pausa, récord y dificultad progresiva.
+## Limitaciones y mejoras futuras
+- El ranking mezcla puntajes de distintos niveles; una mejora sería un ranking por nivel.
+- Los obstáculos se generan al azar y no se garantiza que siempre dejen caminos cómodos.
+- Un solo archivo se vuelve difícil de mantener si el proyecto crece; se podría dividir en módulos.
+- Posibles extras: comida especial, sonidos y modo para dos jugadores.
 
-## Autor
-Heymi De la Cruz Cedeño
+## Relación con el impacto de la tecnología
+El proyecto muestra cómo una herramienta tecnológica sencilla, como un videojuego,
+permite practicar lógica de programación

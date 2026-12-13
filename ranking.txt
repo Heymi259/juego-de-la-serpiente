@@ -1,5 +1,5 @@
 Pao,50,Dificil
+Heymi,50,Facil
 Pao,30,Dificil
-Pao,10,Dificil
-Pao,10,Dificil
-Pao,10,Dificil
+Heymi,30,Facil
+Heymi,20,Facil
