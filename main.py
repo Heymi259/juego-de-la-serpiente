@@ -9,8 +9,9 @@ pygame.init()
 ANCHO = 600
 ALTO = 400
 TAMANO_BLOQUE = 20
+DESPLAZ_Y = 30          # alto de la barra de datos que va arriba del tablero
 
-pantalla = pygame.display.set_mode((ANCHO, ALTO))
+pantalla = pygame.display.set_mode((ANCHO, ALTO + DESPLAZ_Y))
 pygame.display.set_caption("Juego Snake - Proyecto Integrador")
 
 # Colores
@@ -23,6 +24,15 @@ GRIS = (150, 150, 150)
 AMARILLO = (250, 220, 60)
 GRIS_OBSTACULO = (110, 110, 120)
 GRIS_BORDE = (60, 60, 70)
+VERDE_MEDIO = (90, 210, 125)
+MARRON = (120, 80, 40)
+NEGRO_OJO = (10, 10, 10)
+COLOR_BARRA = (35, 35, 45)
+
+# Colores del tablero segun el nivel: Facil (verde), Normal (azul), Dificil (rojo)
+TABLEROS = [((28, 40, 32), (34, 48, 38)),
+            ((28, 32, 46), (34, 39, 54)),
+            ((46, 28, 30), (54, 34, 36))]
 
 # Fuentes
 fuente = pygame.font.SysFont("Arial", 20)
@@ -337,40 +347,87 @@ while ejecutando:
         dibujar_texto("Flechas: mover   |   Enter: jugar   |   Esc: volver", fuente, GRIS, 340)
 
     elif estado == "juego":
-        # Comida
-        pygame.draw.rect(pantalla, ROJO, (comida[0], comida[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
 
-        # Obstaculos
+        # Tablero cuadriculado en dos tonos (cambia segun el nivel)
+        color_1 = TABLEROS[opcion_nivel][0]
+        color_2 = TABLEROS[opcion_nivel][1]
+        for fila in range(ALTO // TAMANO_BLOQUE):
+            for columna in range(ANCHO // TAMANO_BLOQUE):
+                if (fila + columna) % 2 == 0:
+                    color = color_1
+                else:
+                    color = color_2
+                pygame.draw.rect(pantalla, color, (columna * TAMANO_BLOQUE, fila * TAMANO_BLOQUE + DESPLAZ_Y, TAMANO_BLOQUE, TAMANO_BLOQUE))
+
+        # Obstaculos (piedras)
         for obstaculo in obstaculos:
-            pygame.draw.rect(pantalla, GRIS_OBSTACULO, (obstaculo[0], obstaculo[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
-            pygame.draw.rect(pantalla, GRIS_BORDE, (obstaculo[0], obstaculo[1], TAMANO_BLOQUE, TAMANO_BLOQUE), 2)
+            ox = obstaculo[0]
+            oy = obstaculo[1] + DESPLAZ_Y
+            pygame.draw.rect(pantalla, GRIS_BORDE, (ox + 1, oy + 1, TAMANO_BLOQUE - 2, TAMANO_BLOQUE - 2), border_radius=4)
+            pygame.draw.rect(pantalla, GRIS_OBSTACULO, (ox + 3, oy + 3, TAMANO_BLOQUE - 6, TAMANO_BLOQUE - 6), border_radius=3)
 
-        # Cuerpo de la serpiente
-        for parte in cuerpo:
-            pygame.draw.rect(pantalla, VERDE_CLARO, (parte[0], parte[1], TAMANO_BLOQUE, TAMANO_BLOQUE))
+        # Comida (una manzana)
+        cx = comida[0] + TAMANO_BLOQUE // 2
+        cy = comida[1] + TAMANO_BLOQUE // 2 + DESPLAZ_Y
+        pygame.draw.circle(pantalla, ROJO, (cx, cy), 8)
+        pygame.draw.circle(pantalla, (255, 150, 150), (cx - 3, cy - 3), 2)      # brillo
+        pygame.draw.line(pantalla, MARRON, (cx, cy - 7), (cx, cy - 11), 2)      # tallo
+        pygame.draw.ellipse(pantalla, VERDE, (cx + 1, cy - 12, 6, 4))           # hoja
+
+        # Cuerpo de la serpiente (colores alternados y esquinas redondeadas)
+        for i in range(len(cuerpo)):
+            parte = cuerpo[i]
+            if i % 2 == 0:
+                color = VERDE_CLARO
+            else:
+                color = VERDE_MEDIO
+            pygame.draw.rect(pantalla, color, (parte[0] + 1, parte[1] + DESPLAZ_Y + 1, TAMANO_BLOQUE - 2, TAMANO_BLOQUE - 2), border_radius=6)
 
         # Cabeza de la serpiente
-        pygame.draw.rect(pantalla, VERDE, (posicion_x, posicion_y, TAMANO_BLOQUE, TAMANO_BLOQUE))
+        hx = posicion_x
+        hy = posicion_y + DESPLAZ_Y
+        pygame.draw.rect(pantalla, VERDE, (hx + 1, hy + 1, TAMANO_BLOQUE - 2, TAMANO_BLOQUE - 2), border_radius=7)
 
-        # Datos del jugador, puntaje y record
-        texto = fuente.render(nombre + " (" + NIVELES[opcion_nivel][0] + ")   Puntaje: " + str(puntaje) + "   Record: " + str(record), True, BLANCO)
-        pantalla.blit(texto, (10, 5))
+        # Los ojos miran hacia donde avanza la serpiente
+        if velocidad_x > 0:
+            ojo_1 = (hx + 14, hy + 6)
+            ojo_2 = (hx + 14, hy + 14)
+        elif velocidad_x < 0:
+            ojo_1 = (hx + 6, hy + 6)
+            ojo_2 = (hx + 6, hy + 14)
+        elif velocidad_y < 0:
+            ojo_1 = (hx + 6, hy + 6)
+            ojo_2 = (hx + 14, hy + 6)
+        else:
+            ojo_1 = (hx + 6, hy + 14)
+            ojo_2 = (hx + 14, hy + 14)
+        for ojo in (ojo_1, ojo_2):
+            pygame.draw.circle(pantalla, BLANCO, ojo, 3)
+            pygame.draw.circle(pantalla, NEGRO_OJO, ojo, 1)
 
-        # Mensajes
+        # Barra de datos (se dibuja al final para quedar sobre el tablero)
+        pygame.draw.rect(pantalla, COLOR_BARRA, (0, 0, ANCHO, DESPLAZ_Y))
+        texto_jugador = fuente.render(nombre + " (" + NIVELES[opcion_nivel][0] + ")", True, BLANCO)
+        pantalla.blit(texto_jugador, (10, 4))
+        dibujar_texto("Puntaje: " + str(puntaje), fuente, AMARILLO, 4)
+        texto_record = fuente.render("Record: " + str(record), True, BLANCO)
+        pantalla.blit(texto_record, (ANCHO - texto_record.get_width() - 10, 4))
+
+        # Mensajes (con un recuadro oscuro para que se lean bien)
+        centro_y = ALTO // 2 + DESPLAZ_Y
+
         if pausa:
-            # Recuadro oscuro para que el texto se lea sobre el tablero
-            pygame.draw.rect(pantalla, NEGRO, (ANCHO // 2 - 110, ALTO // 2 - 40, 220, 80))
-            pygame.draw.rect(pantalla, GRIS, (ANCHO // 2 - 110, ALTO // 2 - 40, 220, 80), 2)
-            dibujar_texto("PAUSA", fuente_grande, BLANCO, ALTO // 2 - 30)
+            pygame.draw.rect(pantalla, NEGRO, (ANCHO // 2 - 110, centro_y - 40, 220, 80), border_radius=8)
+            pygame.draw.rect(pantalla, GRIS, (ANCHO // 2 - 110, centro_y - 40, 220, 80), 2, border_radius=8)
+            dibujar_texto("PAUSA", fuente_grande, BLANCO, centro_y - 30)
 
         if terminado:
-            # Recuadro oscuro para que el texto se lea sobre el tablero
-            pygame.draw.rect(pantalla, NEGRO, (ANCHO // 2 - 190, ALTO // 2 - 75, 380, 145))
-            pygame.draw.rect(pantalla, GRIS, (ANCHO // 2 - 190, ALTO // 2 - 75, 380, 145), 2)
-            dibujar_texto("GAME OVER", fuente_grande, ROJO, ALTO // 2 - 60)
-            dibujar_texto("R = reiniciar   |   M = menu", fuente, BLANCO, ALTO // 2 + 5)
+            pygame.draw.rect(pantalla, NEGRO, (ANCHO // 2 - 190, centro_y - 75, 380, 145), border_radius=8)
+            pygame.draw.rect(pantalla, GRIS, (ANCHO // 2 - 190, centro_y - 75, 380, 145), 2, border_radius=8)
+            dibujar_texto("GAME OVER", fuente_grande, ROJO, centro_y - 60)
+            dibujar_texto("R = reiniciar   |   M = menu", fuente, BLANCO, centro_y + 5)
             if puesto_ranking > 0:
-                dibujar_texto("Entraste al ranking: puesto " + str(puesto_ranking), fuente, AMARILLO, ALTO // 2 + 40)
+                dibujar_texto("Entraste al ranking: puesto " + str(puesto_ranking), fuente, AMARILLO, centro_y + 40)
 
     pygame.display.update()
 
