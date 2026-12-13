@@ -36,26 +36,38 @@ reloj = pygame.time.Clock()
 NIVELES = [("Facil", 7, 2), ("Normal", 10, 5), ("Dificil", 14, 8)]
 
 # Opciones del menu principal
-OPCIONES_MENU = ["Jugar", "Salir"]
+OPCIONES_MENU = ["Jugar", "Ranking", "Salir"]
 
 
 # ---------------- FUNCIONES ----------------
-def cargar_record():
-    # Lee el record guardado en el archivo. Si no existe, empieza en 0.
+def cargar_ranking():
+    # Lee el ranking del archivo. Cada linea tiene el formato: nombre,puntaje,nivel
+    ranking = []
     try:
-        archivo = open("record.txt", "r")
-        valor = int(archivo.read())
+        archivo = open("ranking.txt", "r")
+        for linea in archivo:
+            partes = linea.strip().split(",")
+            if len(partes) == 3 and partes[1].isdigit():
+                ranking.append((partes[0], int(partes[1]), partes[2]))
         archivo.close()
-        return valor
     except:
-        return 0
+        pass   # si el archivo no existe todavia, el ranking empieza vacio
+    # Se ordena de mayor a menor puntaje y se dejan solo los 5 mejores
+    return sorted(ranking, key=lambda r: r[1], reverse=True)[:5]
 
 
-def guardar_record(valor):
-    # Guarda el record en el archivo
-    archivo = open("record.txt", "w")
-    archivo.write(str(valor))
+def guardar_ranking(ranking):
+    # Guarda el ranking en el archivo, una linea por jugador
+    archivo = open("ranking.txt", "w")
+    for r in ranking:
+        archivo.write(r[0] + "," + str(r[1]) + "," + r[2] + "\n")
     archivo.close()
+
+
+def agregar_al_ranking(ranking, nombre, puntaje, nivel):
+    # Agrega el nuevo puntaje, ordena de mayor a menor y deja los 5 mejores
+    nuevo = ranking + [(nombre, puntaje, nivel)]
+    return sorted(nuevo, key=lambda r: r[1], reverse=True)[:5]
 
 
 def crear_comida(cuerpo, x, y, obstaculos):
@@ -100,6 +112,11 @@ def dibujar_texto(texto, tipo_fuente, color, y):
     pantalla.blit(imagen, (x, y))
 
 
+def dibujar_texto_en(texto, tipo_fuente, color, x, y):
+    # Dibuja un texto en la posicion (x, y). Se usa para las columnas del ranking
+    pantalla.blit(tipo_fuente.render(texto, True, color), (x, y))
+
+
 # ---------------- VARIABLES DEL JUEGO ----------------
 estado = "menu"            # pantalla actual: menu, nombre, dificultad o juego
 opcion_menu = 0            # opcion seleccionada en el menu
@@ -109,7 +126,9 @@ FPS_BASE = 10              # velocidad inicial segun la dificultad
 FPS = FPS_BASE
 
 posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado = partida_nueva(0)
-record = cargar_record()
+ranking = cargar_ranking()    # lista con los 5 mejores puntajes
+record = ranking[0][1] if len(ranking) > 0 else 0
+puesto_ranking = 0         # puesto que obtuvo el jugador en la ultima partida (0 = ninguno)
 
 # ---------------- BUCLE PRINCIPAL ----------------
 ejecutando = True
@@ -135,10 +154,17 @@ while ejecutando:
                 elif evento.key == pygame.K_RETURN:
                     if opcion_menu == 0:
                         estado = "nombre"
+                    elif opcion_menu == 1:
+                        estado = "ranking"
                     else:
                         ejecutando = False
                 elif evento.key == pygame.K_ESCAPE:
                     ejecutando = False
+
+            # ----- Pantalla: RANKING -----
+            elif estado == "ranking":
+                if evento.key == pygame.K_RETURN or evento.key == pygame.K_ESCAPE:
+                    estado = "menu"
 
             # ----- Pantalla: NOMBRE DEL JUGADOR -----
             elif estado == "nombre":
@@ -165,6 +191,7 @@ while ejecutando:
                     FPS_BASE = NIVELES[opcion_nivel][1]
                     FPS = FPS_BASE
                     posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado = partida_nueva(NIVELES[opcion_nivel][2])
+                    puesto_ranking = 0
                     estado = "juego"
                 elif evento.key == pygame.K_ESCAPE:
                     estado = "nombre"
@@ -183,6 +210,7 @@ while ejecutando:
                 elif evento.key == pygame.K_r and terminado:
                     FPS = FPS_BASE
                     posicion_x, posicion_y, velocidad_x, velocidad_y, cuerpo, comida, obstaculos, largo, puntaje, pausa, terminado = partida_nueva(NIVELES[opcion_nivel][2])
+                    puesto_ranking = 0
 
                 # Volver al menu con la tecla M cuando se perdio
                 elif evento.key == pygame.K_m and terminado:
@@ -252,9 +280,14 @@ while ejecutando:
         if puntaje > record:
             record = puntaje
 
-        # Si perdio, se guarda el record en el archivo
-        if terminado:
-            guardar_record(record)
+        # Si perdio, se registra el puntaje en el ranking
+        if terminado and puntaje > 0:
+            nivel_actual = NIVELES[opcion_nivel][0]
+            ranking = agregar_al_ranking(ranking, nombre, puntaje, nivel_actual)
+            guardar_ranking(ranking)
+            # Se busca en que puesto quedo (0 si no entro al top 5)
+            if (nombre, puntaje, nivel_actual) in ranking:
+                puesto_ranking = ranking.index((nombre, puntaje, nivel_actual)) + 1
 
     # 3. Dibujar segun la pantalla actual
     pantalla.fill(NEGRO)
@@ -264,10 +297,28 @@ while ejecutando:
         dibujar_texto("Proyecto Integrador", fuente, GRIS, 120)
         for i in range(len(OPCIONES_MENU)):
             if i == opcion_menu:
-                dibujar_texto("> " + OPCIONES_MENU[i] + " <", fuente_media, AMARILLO, 180 + i * 50)
+                dibujar_texto("> " + OPCIONES_MENU[i] + " <", fuente_media, AMARILLO, 170 + i * 45)
             else:
-                dibujar_texto(OPCIONES_MENU[i], fuente_media, BLANCO, 180 + i * 50)
+                dibujar_texto(OPCIONES_MENU[i], fuente_media, BLANCO, 170 + i * 45)
         dibujar_texto("Flechas: mover   |   Enter: elegir", fuente, GRIS, 340)
+
+    elif estado == "ranking":
+        dibujar_texto("Mejores puntajes", fuente_media, VERDE, 30)
+        if len(ranking) == 0:
+            dibujar_texto("Todavia no hay puntajes. Se el primero!", fuente, GRIS, 170)
+        else:
+            dibujar_texto_en("Jugador", fuente, GRIS, 110, 90)
+            dibujar_texto_en("Puntos", fuente, GRIS, 340, 90)
+            dibujar_texto_en("Nivel", fuente, GRIS, 440, 90)
+            for i in range(len(ranking)):
+                if i == 0:
+                    color = AMARILLO
+                else:
+                    color = BLANCO
+                dibujar_texto_en(str(i + 1) + ". " + ranking[i][0], fuente_media, color, 110, 120 + i * 45)
+                dibujar_texto_en(str(ranking[i][1]), fuente_media, color, 340, 120 + i * 45)
+                dibujar_texto_en(ranking[i][2], fuente, color, 440, 126 + i * 45)
+        dibujar_texto("Enter o Esc: volver", fuente, GRIS, 350)
 
     elif estado == "nombre":
         dibujar_texto("Registro del jugador", fuente_media, VERDE, 80)
@@ -307,11 +358,19 @@ while ejecutando:
 
         # Mensajes
         if pausa:
+            # Recuadro oscuro para que el texto se lea sobre el tablero
+            pygame.draw.rect(pantalla, NEGRO, (ANCHO // 2 - 110, ALTO // 2 - 40, 220, 80))
+            pygame.draw.rect(pantalla, GRIS, (ANCHO // 2 - 110, ALTO // 2 - 40, 220, 80), 2)
             dibujar_texto("PAUSA", fuente_grande, BLANCO, ALTO // 2 - 30)
 
         if terminado:
+            # Recuadro oscuro para que el texto se lea sobre el tablero
+            pygame.draw.rect(pantalla, NEGRO, (ANCHO // 2 - 190, ALTO // 2 - 75, 380, 145))
+            pygame.draw.rect(pantalla, GRIS, (ANCHO // 2 - 190, ALTO // 2 - 75, 380, 145), 2)
             dibujar_texto("GAME OVER", fuente_grande, ROJO, ALTO // 2 - 60)
             dibujar_texto("R = reiniciar   |   M = menu", fuente, BLANCO, ALTO // 2 + 5)
+            if puesto_ranking > 0:
+                dibujar_texto("Entraste al ranking: puesto " + str(puesto_ranking), fuente, AMARILLO, ALTO // 2 + 40)
 
     pygame.display.update()
 
